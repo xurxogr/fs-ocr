@@ -6,9 +6,9 @@
 
 | Crate | Version | Purpose |
 |-------|---------|---------|
-| pyo3 | 0.24 | Python bindings (abi3-py310, optional via `python`) |
-| numpy | 0.24 | NumPy array interop (optional via `python`) |
-| ndarray | 0.16 | N-dimensional arrays |
+| pyo3 | 0.30 | Python bindings (abi3-py310, optional via `python`) |
+| numpy | 0.30 | NumPy array interop (optional via `python`) |
+| ndarray | 0.17 | N-dimensional arrays |
 | serde / serde_json | 1.0 | Serialization + JSON output |
 | thiserror | 2.0 | Error derive macros |
 | rayon | 1.10 | Parallel NCC matching |
@@ -16,8 +16,8 @@
 | image | 0.25 | Image decoding (png/jpeg/bmp/gif/webp/tiff; defaults off) |
 | clap | 4 | CLI argument parsing (derive) |
 | hdf5-metno / hdf5-metno-sys (as `hdf5` / `hdf5-sys`) | 0.15 / 0.12 | HDF5 template database |
-| ocrs | 0.11 | Pure-Rust OCR engine |
-| rten / rten-imageproc | 0.22 | ML runtime + image ops for ocrs |
+| ocrs | 0.14 | Pure-Rust OCR engine |
+| rten / rten-imageproc | 0.28 | ML runtime + image ops for ocrs |
 
 No Tesseract *crate* dependency. Chinese custom names are read via the
 **system `tesseract` CLI** (optional, detected at runtime) — see tesseract.rs.

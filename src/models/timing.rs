@@ -5,7 +5,7 @@ use pyo3::prelude::*;
 use serde::{Deserialize, Serialize};
 
 /// Per-stage timing for a scan (all values in milliseconds).
-#[cfg_attr(feature = "python", pyclass)]
+#[cfg_attr(feature = "python", pyclass(from_py_object))]
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Timing {
     /// Total detection stage.

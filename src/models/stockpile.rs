@@ -9,7 +9,7 @@ use super::{StockpileItem, Timing};
 use crate::enums::StockpileType;
 
 /// Complete stockpile scan result.
-#[cfg_attr(feature = "python", pyclass)]
+#[cfg_attr(feature = "python", pyclass(from_py_object))]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Stockpile {
     /// Custom stockpile name (if applicable).

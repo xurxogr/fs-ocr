@@ -232,6 +232,12 @@ mod tests {
     use super::*;
 
     #[test]
+    fn test_embedded_model_loads() {
+        let engine = OcrsEngine::new(OcrConfig::for_quantities("nonexistent_path")).unwrap();
+        assert!(engine.available);
+    }
+
+    #[test]
     fn test_extract_text_blank_returns_empty() {
         let config = OcrConfig::for_quantities("nonexistent_path");
         let engine = OcrsEngine::new(config).unwrap();

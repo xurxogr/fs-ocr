@@ -10,7 +10,7 @@ use crate::constants::{
 };
 
 /// Configuration for the stockpile scanner.
-#[cfg_attr(feature = "python", pyclass)]
+#[cfg_attr(feature = "python", pyclass(from_py_object))]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ScanConfig {
     /// Maximum Hamming distance for pHash filtering.

@@ -11,7 +11,7 @@ fn serialize_confidence<S: Serializer>(value: &f64, ser: S) -> Result<S::Ok, S::
 }
 
 /// An alternative candidate match for an item.
-#[cfg_attr(feature = "python", pyclass)]
+#[cfg_attr(feature = "python", pyclass(from_py_object))]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ItemCandidate {
     /// Item code identifier.
@@ -35,7 +35,7 @@ impl ItemCandidate {
 /// alternatives), this carries the full metadata the debug image viewer needs.
 /// It represents one template that passed the icon's pHash threshold — any
 /// code/category/mod/faction, matching the icon's crated state — NCC-scored.
-#[cfg_attr(feature = "python", pyclass)]
+#[cfg_attr(feature = "python", pyclass(from_py_object))]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DebugCandidate {
     /// Item code identifier.
@@ -167,7 +167,7 @@ impl ItemCandidate {
 }
 
 /// A single item detected in a stockpile.
-#[cfg_attr(feature = "python", pyclass)]
+#[cfg_attr(feature = "python", pyclass(from_py_object))]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StockpileItem {
     /// Item code identifier (e.g., "RifleC", "rmg_40").
