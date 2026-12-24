@@ -27,6 +27,7 @@ use super::region_preprocess::{
 };
 use crate::config::ScanConfig;
 use crate::detector::{BlackBoxDetector, DetectedRegions, GreyMaskDetector};
+use crate::enums::ItemCategory;
 use crate::enums::ItemFaction;
 use crate::enums::StockpileType;
 use crate::error::{FsOcrError, Result};
@@ -751,9 +752,6 @@ impl ScanPipeline {
         quantities: &[i32],
         faction: Option<ItemFaction>,
     ) -> Result<Vec<StockpileItem>> {
-        use crate::enums::ItemCategory;
-        use std::collections::HashMap;
-
         // If no database loaded, return unknown items
         let database = match &self.database {
             Some(db) => db,
@@ -806,8 +804,7 @@ impl ScanPipeline {
             let filter_start = if group_idx == 0 { 2 } else { 5 };
             let unfiltered_count = filter_start.min(group.size);
 
-            let mut category_counts: HashMap<ItemCategory, usize> = HashMap::new();
-            let mut detected_category: Option<ItemCategory> = None;
+            let mut category_votes: Vec<(ItemCategory, f64)> = Vec::with_capacity(unfiltered_count);
 
             // Phase 1: Sequential matching for category detection
             for i in 0..unfiltered_count.min(group.size) {
@@ -825,7 +822,7 @@ impl ScanPipeline {
                 let item = match result {
                     Ok(match_result) if match_result.best_match.is_some() => {
                         let template = match_result.best_match.as_ref().unwrap();
-                        *category_counts.entry(template.category).or_insert(0) += 1;
+                        category_votes.push((template.category, match_result.confidence));
 
                         build_matched_item(&match_result, quantity)
                     }
@@ -839,12 +836,7 @@ impl ScanPipeline {
             }
 
             // Detect category from first N items
-            if !category_counts.is_empty() {
-                detected_category = category_counts
-                    .iter()
-                    .max_by_key(|(_, count)| *count)
-                    .map(|(cat, _)| *cat);
-            }
+            let detected_category = most_voted_category(&category_votes);
 
             // Collect remaining items for parallel processing
             for i in unfiltered_count..group.size {
@@ -1140,6 +1132,28 @@ fn icon_position(regions: &crate::detector::DetectedRegions, index: usize) -> (i
         .unwrap_or((0, 0))
 }
 
+/// The category most of a group's `(category, confidence)` votes agree on, or
+/// `None` without votes. A tie goes to the category matched with the most
+/// confidence overall, so a dubious match can't beat a sure one, and an exact
+/// tie to the first category in declaration order, so the result never varies.
+fn most_voted_category(votes: &[(ItemCategory, f64)]) -> Option<ItemCategory> {
+    let mut totals: HashMap<ItemCategory, (usize, f64)> = HashMap::new();
+    for &(category, confidence) in votes {
+        let (count, sum) = totals.entry(category).or_default();
+        *count += 1;
+        *sum += confidence;
+    }
+    totals
+        .into_iter()
+        .max_by(|(cat_a, (count_a, sum_a)), (cat_b, (count_b, sum_b))| {
+            count_a
+                .cmp(count_b)
+                .then(sum_a.total_cmp(sum_b))
+                .then((*cat_b as u8).cmp(&(*cat_a as u8)))
+        })
+        .map(|(category, _)| category)
+}
+
 /// Build a matched StockpileItem from a successful match result.
 fn build_matched_item(match_result: &MatchResult, quantity: i32) -> StockpileItem {
     let template = match_result.best_match.as_ref().unwrap();
@@ -1168,6 +1182,43 @@ fn build_matched_item(match_result: &MatchResult, quantity: i32) -> StockpileIte
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_most_voted_category_wins_over_confidence() {
+        let votes = [
+            (ItemCategory::Item, 0.5),
+            (ItemCategory::Vehicle, 0.99),
+            (ItemCategory::Item, 0.4),
+        ];
+        assert_eq!(most_voted_category(&votes), Some(ItemCategory::Item));
+        assert_eq!(most_voted_category(&[]), None);
+    }
+
+    #[test]
+    fn test_most_voted_category_tie_goes_to_the_surest_every_time() {
+        let sure_item = (ItemCategory::Item, 0.97);
+        let dubious_shippable = (ItemCategory::Shippable, 0.74);
+        for _ in 0..50 {
+            for votes in [
+                [sure_item, dubious_shippable],
+                [dubious_shippable, sure_item],
+            ] {
+                assert_eq!(most_voted_category(&votes), Some(ItemCategory::Item));
+            }
+        }
+    }
+
+    #[test]
+    fn test_most_voted_category_even_tie_is_stable() {
+        for _ in 0..50 {
+            for votes in [
+                [(ItemCategory::Vehicle, 0.9), (ItemCategory::Item, 0.9)],
+                [(ItemCategory::Item, 0.9), (ItemCategory::Vehicle, 0.9)],
+            ] {
+                assert_eq!(most_voted_category(&votes), Some(ItemCategory::Item));
+            }
+        }
+    }
 
     #[test]
     fn test_detect_crated_from_group() {
