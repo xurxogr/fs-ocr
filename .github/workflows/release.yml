@@ -43,7 +43,7 @@ jobs:
           # (jobs queue indefinitely), and x86_64 can't be cross-compiled on the
           # arm64 runner because HDF5 is built from source and its CMake probes
           # use try_run(), which can't execute x86_64 binaries on an arm64 host.
-          - { runner: macos-14,       target: aarch64, os: macos }
+          - { runner: macos-latest,   target: aarch64, os: macos }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -114,7 +114,7 @@ jobs:
           - { runner: windows-latest, arch: x86_64,  os: windows, target: x86_64-pc-windows-msvc }
           # macOS is aarch64-only (see build-wheels: x86_64 can't be cross-built
           # because HDF5 is compiled from source with try_run-based CMake probes).
-          - { runner: macos-14,       arch: aarch64, os: macos,   target: aarch64-apple-darwin }
+          - { runner: macos-latest,   arch: aarch64, os: macos,   target: aarch64-apple-darwin }
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
